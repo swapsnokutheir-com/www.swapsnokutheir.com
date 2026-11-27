@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "Task": {
+      "title": "Agent Task",
+      "description": "Represents an autonomous agent task for Red Bird International.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 256 },
+        "instruction": { "type": "string", "maxLength": 5000 },
+        "status": { "type": "string", "enum": ["pending", "running", "waiting_approval", "completed", "failed", "cancelled"] },
+        "targetEnv": { "type": "string", "enum": ["cloud", "local"] },
+        "permissionTier": { "type": "string", "enum": ["read-only", "modifying", "high-impact"] },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "category": { "type": "string", "maxLength": 128 },
+        "tags": { "type": "array", "items": { "type": "string" }, "maxLength": 10 },
+        "requiresApproval": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "approvalReason": { "type": "string", "maxLength": 1000 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "projectName": { "type": "string", "maxLength": 256 },
+        "steps": { "type": "array", "maxLength": 50 },
+        "currentStepIndex": { "type": "integer" },
+        "result": { "type": "object" },
+        "source": { "type": "string", "enum": ["web", "mobile", "telegram", "terminal", "api"] },
+        "sourceUser": { "type": "string", "maxLength": 256 },
+        "sourceChatId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "assignedDeviceId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "isArchived": { "type": "boolean" }
+      },
+      "required": ["id", "title", "instruction", "status", "targetEnv", "permissionTier", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "Security audit logs for high-impact operations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 128 },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "message": { "type": "string", "maxLength": 2000 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "object" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "severity", "message", "timestamp"]
+    },
+    "VerificationCode": {
+      "title": "Verification Code",
+      "description": "Magic code to link Telegram ID to user account.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 6 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "userId", "expiresAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User specific data and roles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 256 },
+        "telegramId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["owner", "admin", "viewer"] },
+        "settings": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role"]
+    }
+  },
+  "firestore": {
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Collection of agent tasks."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Collection of security audit logs for a specific user."
+    },
+    "/verification_codes/{code}": {
+      "schema": "VerificationCode",
+      "description": "Collection of active magic codes."
+    },
+    "/users/{userId}/profile": {
+      "schema": "UserProfile",
+      "description": "User profile data."
+    },
+    "/test/connection": {
+      "schema": { "type": "object", "properties": {} },
+      "description": "Used to test database connectivity."
+    }
+  }
+}

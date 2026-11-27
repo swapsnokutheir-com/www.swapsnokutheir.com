@@ -1,0 +1,116 @@
+name: Build Direct Android APK (Swapno Kutheir)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'capacitor.config.ts'
+      - 'vite.config.ts'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android-apk:
+    name: Build & Publish Android APK (com.swapsnokutheir.app)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web dependencies & Capacitor Android toolchain
+        run: |
+          npm ci
+          npm install --no-save @capacitor/cli @capacitor/core @capacitor/android
+
+      - name: Build production web bundle & sync Capacitor Android project
+        run: |
+          npm run build
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configure signing keystore (when GitHub Secrets are configured)
+        id: signing_check
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Detected release keystore secrets; will build signed release APK."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Release keystore secrets not set yet; building debug-signed APK preview."
+          fi
+
+      - name: Compile Android APK via Gradle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p release-apks
+          cd android
+          chmod +x gradlew
+          if [ "${{ steps.signing_check.outputs.signed }}" = "true" ]; then
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/app/release-keystore.jks" \
+              -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../release-apks/swapnokutheir-release.apk
+            rm -f app/release-keystore.jks
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../release-apks/swapnokutheir-release.apk
+          fi
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: swapnokutheir-android-apk
+          path: release-apks/swapnokutheir-release.apk
+          retention-days: 30
+
+      - name: Publish APK to GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-latest
+          name: Swapno Kutheir Android App (Latest)
+          prerelease: ${{ steps.signing_check.outputs.signed != 'true' }}
+          files: |
+            release-apks/swapnokutheir-release.apk
+          body: |
+            Official Play-Store-free Android build of **Swapno Kutheir | স্বপ্ন কুঠির** (`com.swapsnokutheir.app`).
+            - Build mode: ${{ steps.signing_check.outputs.signed == 'true' && 'Signed Production Release APK' || 'Preview Debug-Signed APK (configure ANDROID_KEYSTORE_BASE64 for Play Protect signed release)' }}
+            - Direct storefront: https://swapsnokutheir.com

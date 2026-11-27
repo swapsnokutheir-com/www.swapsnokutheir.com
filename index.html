@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        var makeFetchMutable = function (obj, sourceDesc) {
+          if (!obj || !sourceDesc || typeof sourceDesc.get !== 'function' || sourceDesc.set) return;
+          var origGet = sourceDesc.get;
+          var customFetch = null;
+          Object.defineProperty(obj, 'fetch', {
+            configurable: true,
+            enumerable: Boolean(sourceDesc.enumerable),
+            get: function () {
+              return customFetch || origGet.call(this);
+            },
+            set: function (fn) {
+              if (typeof fn === 'function') customFetch = fn;
+            },
+          });
+        };
+        try {
+          var ownDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          var proto = Object.getPrototypeOf(window);
+          var protoDesc = proto ? Object.getOwnPropertyDescriptor(proto, 'fetch') : null;
+          if (!ownDesc && protoDesc && protoDesc.configurable && typeof protoDesc.get === 'function' && !protoDesc.set) {
+            try {
+              makeFetchMutable(proto, protoDesc);
+            } catch (_) {}
+          }
+          var refreshedOwn = Object.getOwnPropertyDescriptor(window, 'fetch');
+          var refreshedProto = proto ? Object.getOwnPropertyDescriptor(proto, 'fetch') : null;
+          var targetDesc = refreshedOwn || refreshedProto;
+          if (targetDesc && typeof targetDesc.get === 'function' && !targetDesc.set) {
+            if (!refreshedOwn && Object.isExtensible(window)) {
+              makeFetchMutable(window, targetDesc);
+            } else if (refreshedOwn && refreshedOwn.configurable) {
+              makeFetchMutable(window, refreshedOwn);
+            }
+          }
+        } catch (_) {}
+        var isExtensionFetchErr = function (msg, source) {
+          var m = typeof msg === 'string' ? msg : '';
+          var s = typeof source === 'string' ? source : '';
+          return (
+            s.indexOf('chrome-extension://') === 0 ||
+            s.indexOf('moz-extension://') === 0 ||
+            m.indexOf('Cannot set property fetch of #<Window>') !== -1
+          );
+        };
+        window.addEventListener(
+          'error',
+          function (ev) {
+            if (ev && isExtensionFetchErr(ev.message, ev.filename)) {
+              ev.preventDefault();
+              if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          'unhandledrejection',
+          function (ev) {
+            var reason = ev && ev.reason;
+            var stack = reason && typeof reason.stack === 'string' ? reason.stack : '';
+            var msg = reason && typeof reason.message === 'string' ? reason.message : '';
+            if (stack.indexOf('chrome-extension://') !== -1 || isExtensionFetchErr(msg, stack)) {
+              ev.preventDefault();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>SWAPNO KUTHEIR | স্বপ্ন কুঠির — Export Luxury House</title>
+    <meta
+      name="description"
+      content="Swapno Kutheir (স্বপ্ন কুঠির · swapsnokutheir.com) — Post-shipment AQL 2.5 verified export garments, heritage Panjabi, LIZA Concierge &amp; 64-district COD."
+    />
+    <meta
+      name="keywords"
+      content="Swapno Kutheir, স্বপ্ন কুঠির, swapsnokutheir.com, Redbud International, export garments Bangladesh, luxury menswear Dhaka, Faridpur fashion atelier, AI Virtual Try-On"
+    />
+    <meta name="author" content="Swapno Kutheir · Redbud International Export House" />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:site_name" content="SWAPNO KUTHEIR | স্বপ্ন কুঠির" />
+    <meta property="og:title" content="SWAPNO KUTHEIR | স্বপ্ন কুঠির — Export Luxury House" />
+    <meta
+      property="og:description"
+      content="স্বপ্ন কুঠির (Swapno Kutheir · swapsnokutheir.com) — রেডবাড ইন্টারন্যাশনাল রপ্তানি হাউসের যাচাইকৃত এক্সপোর্ট গার্মেন্টস, LIZA কনসিয়ার্জ এবং সারাদেশে ক্যাশ অন ডেলিভারি।"
+    />
+    <meta property="og:url" content="https://swapsnokutheir.com/" />
+    <meta property="og:image" content="https://swapsnokutheir.com/pwa-512x512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Swapno Kutheir | স্বপ্ন কুঠির Official Export Luxury House Crest" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SWAPNO KUTHEIR | স্বপ্ন কুঠির — Export Luxury House" />
+    <meta
+      name="twitter:description"
+      content="Post-shipment AQL 2.5 verified export garments, heritage Panjabi &amp; luxury lifestyle commerce across Bangladesh (swapsnokutheir.com)."
+    />
+    <meta name="twitter:image" content="https://swapsnokutheir.com/pwa-512x512.png" />
+    <meta name="twitter:image:alt" content="Swapno Kutheir | স্বপ্ন কুঠির Official Export Luxury House Crest" />
+    <link rel="canonical" href="https://swapsnokutheir.com/" />
+    <meta name="theme-color" content="#0A0B0D" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Swapno Kutheir" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json" id="sk-base-schema">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Brand",
+            "@id": "https://swapsnokutheir.com/#brand",
+            "name": "Swapno Kutheir | স্বপ্ন কুঠির",
+            "alternateName": [
+              "Swapno Kutheir",
+              "স্বপ্ন কুঠির",
+              "স্বপ্নকুঠির",
+              "Redbud International"
+            ],
+            "slogan": "Crafted in Bangladesh. Designed for the World.",
+            "url": "https://swapsnokutheir.com",
+            "logo": "https://swapsnokutheir.com/pwa-512x512.png",
+            "description": "Direct-to-consumer luxury export garment house backed by Redbud International, delivering AQL 2.5 post-shipment verified menswear, heritage Panjabi, and executive accessories."
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://swapsnokutheir.com/#organization",
+            "name": "Swapno Kutheir | স্বপ্ন কুঠির",
+            "legalName": "Swapno Kutheir · Redbud International Export House",
+            "alternateName": [
+              "Swapno Kutheir",
+              "স্বপ্ন কুঠির",
+              "স্বপ্নকুঠির",
+              "Redbud International"
+            ],
+            "brand": {
+              "@id": "https://swapsnokutheir.com/#brand"
+            },
+            "url": "https://swapsnokutheir.com",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://swapsnokutheir.com/pwa-512x512.png",
+              "width": 512,
+              "height": 512
+            },
+            "image": "https://swapsnokutheir.com/pwa-512x512.png",
+            "description": "Bangladeshi multi-category luxury retail institution and direct-to-consumer export garment house powered by Redbud International, delivering AQL 2.5 certified menswear, womenswear, heritage crafts, footwear, and AI Virtual Try-On nationwide.",
+            "email": "info@swapsnokutheir.com",
+            "telephone": "+8809658182256",
+            "foundingLocation": {
+              "@type": "Place",
+              "name": "Faridpur, Dhaka Division, Bangladesh"
+            },
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Faridpur New Market, Faridpur Sadar Upazila",
+              "addressLocality": "Faridpur",
+              "addressRegion": "Dhaka Division",
+              "postalCode": "7800",
+              "addressCountry": "BD"
+            },
+            "areaServed": {
+              "@type": "Country",
+              "name": "Bangladesh"
+            },
+            "founder": [
+              {
+                "@type": "Person",
+                "name": "Sumon Hossain",
+                "jobTitle": "Chairman",
+                "url": "https://swapsnokutheir.com/chairman"
+              },
+              {
+                "@type": "Person",
+                "name": "Emon Sheikh",
+                "jobTitle": "Managing Director",
+                "url": "https://swapsnokutheir.com/managing-director"
+              }
+            ],
+            "contactPoint": [
+              {
+                "@type": "ContactPoint",
+                "telephone": "+8809658182256",
+                "contactType": "customer service",
+                "email": "info@swapsnokutheir.com",
+                "areaServed": "BD",
+                "availableLanguage": ["Bengali", "English"]
+              },
+              {
+                "@type": "ContactPoint",
+                "telephone": "+8801994717672",
+                "contactType": "sales",
+                "contactOption": "TollFree",
+                "areaServed": "BD",
+                "availableLanguage": ["Bengali", "English"]
+              }
+            ],
+            "knowsAbout": [
+              "Post-Shipment AQL 2.5 Export Apparel Quality Inspection",
+              "Supima Cotton & Italian Merino Knits",
+              "Executive Tailoring & Heritage Bengali Panjabi",
+              "Nationwide Cash on Delivery Fulfillment",
+              "AI Virtual Try-On & LIZA Bilingual Retail Concierge"
+            ],
+            "sameAs": [
+              "https://facebook.com/swapsnokutheir",
+              "https://instagram.com/swapsnokutheir.atelier",
+              "https://wa.me/8801994717672",
+              "https://linkedin.com/company/swapsnokutheir"
+            ]
+          },
+          {
+            "@type": "ClothingStore",
+            "@id": "https://swapsnokutheir.com/#store",
+            "name": "SWAPNO KUTHEIR | স্বপ্ন কুঠির Flagship Atelier",
+            "url": "https://swapsnokutheir.com",
+            "image": "https://swapsnokutheir.com/pwa-512x512.png",
+            "telephone": "+8809658182256",
+            "email": "info@swapsnokutheir.com",
+            "priceRange": "৳৳",
+            "currenciesAccepted": "BDT",
+            "paymentAccepted": "Cash on Delivery, bKash, Nagad, SSLCommerz",
+            "brand": {
+              "@id": "https://swapsnokutheir.com/#brand"
+            },
+            "parentOrganization": {
+              "@id": "https://swapsnokutheir.com/#organization"
+            },
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Faridpur New Market, Faridpur Sadar Upazila",
+              "addressLocality": "Faridpur",
+              "addressRegion": "Dhaka Division",
+              "postalCode": "7800",
+              "addressCountry": "BD"
+            },
+            "geo": {
+              "@type": "GeoCoordinates",
+              "latitude": 23.607,
+              "longitude": 89.8429
+            },
+            "openingHoursSpecification": [
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": [
+                  "Saturday",
+                  "Sunday",
+                  "Monday",
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday"
+                ],
+                "opens": "10:00",
+                "closes": "21:00"
+              }
+            ],
+            "hasMerchantReturnPolicy": {
+              "@type": "MerchantReturnPolicy",
+              "applicableCountry": "BD",
+              "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+              "merchantReturnDays": 7,
+              "returnMethod": "https://schema.org/ReturnByMail",
+              "returnFees": "https://schema.org/FreeReturn"
+            },
+            "hasOfferCatalog": {
+              "@type": "OfferCatalog",
+              "name": "Swapno Kutheir Verified Collections",
+              "itemListElement": [
+                {
+                  "@type": "OfferCatalog",
+                  "name": "T-Shirts & Polos — Export Supima & Pique",
+                  "url": "https://swapsnokutheir.com/category/tshirts-polos"
+                },
+                {
+                  "@type": "OfferCatalog",
+                  "name": "Executive Shirts & Tailoring",
+                  "url": "https://swapsnokutheir.com/category/shirts-tailoring"
+                },
+                {
+                  "@type": "OfferCatalog",
+                  "name": "Outerwear & Merino Knitwear",
+                  "url": "https://swapsnokutheir.com/category/outerwear-knitwear"
+                },
+                {
+                  "@type": "OfferCatalog",
+                  "name": "Traditional Menswear & Heritage Panjabi",
+                  "url": "https://swapsnokutheir.com/category/traditional-menswear"
+                },
+                {
+                  "@type": "OfferCatalog",
+                  "name": "Footwear & Luxury Accessories",
+                  "url": "https://swapsnokutheir.com/category/footwear-accessories"
+                }
+              ]
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://swapsnokutheir.com/#website",
+            "name": "SWAPNO KUTHEIR | স্বপ্ন কুঠির",
+            "url": "https://swapsnokutheir.com",
+            "publisher": {
+              "@id": "https://swapsnokutheir.com/#organization"
+            },
+            "inLanguage": ["bn-BD", "en-US"],
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://swapsnokutheir.com/shop?search={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "MobileApplication",
+            "@id": "https://swapsnokutheir.com/#mobile-app",
+            "name": "Swapno Kutheir | স্বপ্নকুঠির Mobile App",
+            "operatingSystem": "Android, iOS, Web",
+            "applicationCategory": "ShoppingApplication",
+            "installUrl": "https://swapsnokutheir.com",
+            "downloadUrl": "https://github.com/swapnokutheir-code/astra_aistudio_oioline/releases/latest/download/swapnokutheir-release.apk",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "BDT"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://swapsnokutheir.com/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What makes Swapno Kutheir (স্বপ্ন কুঠির) garments export-authentic?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every garment released through Swapno Kutheir is backed by Redbud International Export House and passes post-shipment AQL 2.5 fabric, stitching, and GSM inspection before nationwide dispatch."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Swapno Kutheir offer nationwide Cash on Delivery across Bangladesh?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Swapno Kutheir ships across all 64 districts of Bangladesh via Pathao, Steadfast, and RedX with Cash on Delivery (৳80 inside Dhaka Metro, ৳130 nationwide, and free shipping on orders over ৳5,000 BDT)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is Swapno Kutheir's return and size exchange policy?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Unworn garments with original tags qualify for a 7-day return or size exchange through our customer concierge (+8809658182256 or info@swapsnokutheir.com)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How can I install the Swapno Kutheir app on Android or iOS without Play Store or App Store?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Android users can install in one tap via Chrome WebAPK or download our signed release .apk from the Mobile App installer, while iPhone and iPad users can add Swapno Kutheir directly from Safari Share → Add to Home Screen with zero security warnings."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="bg-[#0A0B0D] text-[#F5F0E7] antialiased selection:bg-[#D6C19A]/30 selection:text-[#F5F0E7]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script
+      id="astra-studio-widget"
+      src="https://ais-pre-bawb4iqbaru7xa3eu5mvjh-375451089741.asia-northeast1.run.app/api/external/swapnokuti/widget.js"
+      data-project="swapnokuti.com"
+      async
+    ></script>
+    <script>
+      (function () {
+        var scriptEl = document.getElementById('astra-studio-widget');
+        if (!scriptEl) return;
+        var update = function (status, errorReason) {
+          var detail = {
+            status: status,
+            src: scriptEl.getAttribute('src') || '',
+            project: scriptEl.getAttribute('data-project') || 'swapnokuti.com',
+            updatedAt: new Date().toISOString(),
+            errorReason: errorReason,
+          };
+          window.__astraWidgetTelemetry = detail;
+          window.dispatchEvent(new CustomEvent('astra-widget-status-change', { detail: detail }));
+        };
+        update('loading');
+        scriptEl.addEventListener('load', function () {
+          update('loaded');
+        });
+        scriptEl.addEventListener('error', function () {
+          update('error', 'Cross-origin script unreachable or gated by AI Studio session cookie');
+        });
+      })();
+    </script>
+  </body>
+</html>
