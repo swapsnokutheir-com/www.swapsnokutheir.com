@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated shopper public workspace metadata (non-PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown in UI."
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["en", "bn"],
+          "description": "Preferred storefront language."
+        },
+        "workspaceConnected": {
+          "type": "boolean",
+          "description": "Whether the shopper/admin connected Google Picker & Sheets."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "preferredLang", "workspaceConnected", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document stored under /users/{userId}/private/info.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching parent user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified account email address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional Bangladesh delivery phone."
+        },
+        "defaultDistrict": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional default delivery district."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerUid", "email", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Garment saved to a user's cloud wishlist.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Catalogue product ID."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Catalogue product slug."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "English garment name."
+        },
+        "nameBn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Bengali garment name."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Product category."
+        },
+        "priceBdt": {
+          "type": "number",
+          "description": "Current price in BDT."
+        },
+        "mediaKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Media map key."
+        },
+        "selectedSize": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Preferred garment size."
+        },
+        "selectedColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Preferred garment colorway."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "productId",
+        "slug",
+        "name",
+        "nameBn",
+        "category",
+        "priceBdt",
+        "mediaKey",
+        "selectedSize",
+        "selectedColor",
+        "addedAt"
+      ]
+    },
+    "SheetSyncLog": {
+      "title": "SheetSyncLog",
+      "description": "Audit log for Google Picker selections and Google Sheets import/export operations.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "spreadsheetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Google Spreadsheet ID picked by the user."
+        },
+        "spreadsheetTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Human-readable spreadsheet title."
+        },
+        "sheetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Target tab name within the spreadsheet."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["read", "export_catalogue", "export_orders"],
+          "description": "Operation direction."
+        },
+        "rowCount": {
+          "type": "number",
+          "description": "Number of rows read or exported."
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server sync timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "spreadsheetId",
+        "spreadsheetTitle",
+        "sheetName",
+        "direction",
+        "rowCount",
+        "syncedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Server-managed admin registry entry.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin", "owner"],
+          "description": "Privileged role identifier."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated shopper non-PII profile document."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII document (`info`) accessible only by the owner or verified admin."
+    },
+    "/users/{userId}/wishlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "User's cloud-synced saved garments wishlist."
+    },
+    "/users/{userId}/sheetSyncLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SheetSyncLog" },
+      "description": "Google Picker and Google Sheets sync audit log per user."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Read-only admin registry managed out-of-band."
+    }
+  }
+}

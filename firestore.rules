@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES & HELPERS ====================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid is string;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'redbird.inc.com.bd@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 160 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function hasValidParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.uid == userId;
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidUserProfile(data) {
+      return data is map &&
+        data.keys().hasAll(['uid', 'displayName', 'preferredLang', 'workspaceConnected', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'preferredLang', 'workspaceConnected', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.preferredLang is string && data.preferredLang in ['en', 'bn'] &&
+        data.workspaceConnected is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data is map &&
+        data.keys().hasAll(['ownerUid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'email', 'phone', 'defaultDistrict', 'updatedAt']) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        (!('defaultDistrict' in data) || (data.defaultDistrict is string && data.defaultDistrict.size() <= 64)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWishlistItem(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'ownerUid', 'productId', 'slug', 'name', 'nameBn',
+          'category', 'priceBdt', 'mediaKey', 'selectedSize', 'selectedColor', 'addedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'productId', 'slug', 'name', 'nameBn',
+          'category', 'priceBdt', 'mediaKey', 'selectedSize', 'selectedColor', 'addedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        isValidId(data.productId) &&
+        isValidSlug(data.slug) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.nameBn is string && data.nameBn.size() >= 1 && data.nameBn.size() <= 160 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.priceBdt is number && data.priceBdt >= 0 && data.priceBdt <= 10000000 &&
+        data.mediaKey is string && data.mediaKey.size() >= 1 && data.mediaKey.size() <= 128 &&
+        data.selectedSize is string && data.selectedSize.size() >= 1 && data.selectedSize.size() <= 16 &&
+        data.selectedColor is string && data.selectedColor.size() >= 1 && data.selectedColor.size() <= 48 &&
+        data.addedAt is timestamp;
+    }
+
+    function isValidSheetSyncLog(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'ownerUid', 'spreadsheetId', 'spreadsheetTitle', 'sheetName',
+          'direction', 'rowCount', 'syncedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'spreadsheetId', 'spreadsheetTitle', 'sheetName',
+          'direction', 'rowCount', 'syncedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        isValidId(data.spreadsheetId) &&
+        data.spreadsheetTitle is string && data.spreadsheetTitle.size() >= 1 && data.spreadsheetTitle.size() <= 180 &&
+        data.sheetName is string && data.sheetName.size() >= 1 && data.sheetName.size() <= 120 &&
+        data.direction is string && data.direction in ['read', 'export_catalogue', 'export_orders'] &&
+        data.rowCount is number && data.rowCount >= 0 && data.rowCount <= 10000 &&
+        data.syncedAt is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // Read-only admin lookup registry (bootstrapped out-of-band)
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Shopper workspace profile (non-PII)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'preferredLang', 'workspaceConnected', 'updatedAt'
+            ])
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if false;
+
+      // Split Collection PII (email, phone, defaultDistrict)
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && userId == request.auth.uid && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming()) &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming()) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId) &&
+          (
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'email', 'phone', 'defaultDistrict', 'updatedAt'
+              ])
+            ) ||
+            isAdmin()
+          );
+
+        allow delete: if false;
+      }
+
+      // Cloud-Synced Wishlist
+      match /wishlist/{itemId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && userId == request.auth.uid && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(itemId) &&
+          isValidWishlistItem(incoming()) &&
+          incoming().productId == itemId &&
+          incoming().addedAt == request.time &&
+          hasValidParentUser(userId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(itemId) &&
+          isValidWishlistItem(incoming()) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().productId == existing().productId &&
+          incoming().addedAt == existing().addedAt &&
+          hasValidParentUser(userId) &&
+          (
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['selectedSize', 'selectedColor', 'priceBdt'])
+            ) ||
+            isAdmin()
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Google Picker & Sheets Sync Audit Log (append-only for users)
+      match /sheetSyncLogs/{logId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && userId == request.auth.uid && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          isValidSheetSyncLog(incoming()) &&
+          incoming().syncedAt == request.time &&
+          hasValidParentUser(userId);
+
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}
