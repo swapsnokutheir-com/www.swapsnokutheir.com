@@ -1,0 +1,85 @@
+name: Swapno Kutheir Automated CI/CD (Vercel + Cloudflare D1/R2)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: swapno-kutheir-prod-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Quality Gate (Lint, Firestore Rules, Tests & Vite Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout private repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type-check (lint)
+        run: npm run lint
+
+      - name: Validate Firestore Security Rules
+        run: npx eslint firestore.rules
+
+      - name: Run API & RBAC Integration Test Suite
+        run: npm test
+        env:
+          NODE_ENV: test
+
+      - name: Build production frontend bundle
+        run: npm run build
+
+      - name: Upload built dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: swapno-kutheir-dist
+          path: dist/
+          retention-days: 3
+
+  deploy-cloudflare:
+    name: Deploy Cloudflare D1 Migrations, R2 Bindings & Worker
+    needs: verify
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout private repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply D1 Migrations & Deploy Cloudflare Worker
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}" ]; then
+            sed -i "s/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}/g" wrangler.toml
+            npx wrangler d1 migrations apply shopnokuthir-db --remote
+          fi
+          npx wrangler deploy
+
+      - name: Notice if Cloudflare secrets are pending
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || secrets.CLOUDFLARE_ACCOUNT_ID == '' }}
+        run: echo "Configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_D1_DATABASE_ID in GitHub Repository Secrets to automate Cloudflare deployment."
+  # Note: Vercel production deployment & custom domain attachment/aliasing (swapsnokutheir.com)
+  # are handled exclusively by .github/workflows/deploy.yml to prevent racing concurrent deploys.

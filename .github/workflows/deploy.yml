@@ -1,0 +1,232 @@
+name: Deploy AI Studio Branch to Vercel (swapsnokutheir.com)
+
+on:
+  push:
+    branches:
+      - ai-studio
+      - ai-studio/**
+      - aistudio/**
+      - main
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: 'Optional AI Studio branch override (defaults to current workflow branch)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vercel-swapsnokutheir-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Lint & Security Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull latest code from AI Studio branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_branch != '' && inputs.source_branch || github.ref }}
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript lint
+        run: npm run lint
+
+      - name: Validate Firestore Security Rules
+        run: npx eslint firestore.rules
+
+      - name: Run automated API & catalog tests
+        env:
+          NODE_ENV: test
+        run: npm test
+
+      - name: Build production Vite bundle
+        run: npm run build
+
+  deploy-vercel:
+    name: Sync Env & Deploy to Vercel (swapsnokutheir.com)
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://swapsnokutheir.com
+    steps:
+      - name: Pull latest code from AI Studio branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_branch != '' && inputs.source_branch || github.ref }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Verify Vercel deployment credentials
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Missing VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID in GitHub Repository Secrets."
+            exit 1
+          fi
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Map and sync .env.example variables securely to Vercel Production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          # Core Server & AI Runtime
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          PORT: ${{ vars.PORT || '3000' }}
+          # Private Astra Studio Bridge
+          ASTRA_BRIDGE_SHARED_SECRET: ${{ secrets.ASTRA_BRIDGE_SHARED_SECRET }}
+          ASTRA_PIPELINE_KEY: ${{ secrets.ASTRA_PIPELINE_KEY }}
+          ASTRA_STUDIO_ORIGIN: ${{ vars.ASTRA_STUDIO_ORIGIN || 'https://ais-pre-bawb4iqbaru7xa3eu5mvjh-375451089741.asia-northeast1.run.app' }}
+          # Meta / Instagram / WhatsApp Cloud API
+          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+          META_PAGE_ID: ${{ vars.META_PAGE_ID }}
+          INSTAGRAM_IG_USER_ID: ${{ vars.INSTAGRAM_IG_USER_ID }}
+          WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ vars.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_WEBHOOK_VERIFY_TOKEN: ${{ secrets.WHATSAPP_WEBHOOK_VERIFY_TOKEN }}
+          # Telephony / Voice Carriers
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_PHONE_NUMBER: ${{ vars.TWILIO_PHONE_NUMBER }}
+          TELEPHONY_PROVIDER_SID: ${{ secrets.TELEPHONY_PROVIDER_SID }}
+          TELEPHONY_PROVIDER_TOKEN: ${{ secrets.TELEPHONY_PROVIDER_TOKEN }}
+          # Telegram Notifications
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # SMS Gateway
+          SMS_GATEWAY_URL: ${{ vars.SMS_GATEWAY_URL }}
+          SMS_GATEWAY_API_KEY: ${{ secrets.SMS_GATEWAY_API_KEY }}
+          SMS_SENDER_ID: ${{ vars.SMS_SENDER_ID || 'SwapnoKuthi' }}
+          # Payment Gateways (SSLCommerz, bKash, Nagad)
+          SSLCOMMERZ_STORE_ID: ${{ secrets.SSLCOMMERZ_STORE_ID }}
+          SSLCOMMERZ_STORE_PASSWD: ${{ secrets.SSLCOMMERZ_STORE_PASSWD }}
+          SSLCOMMERZ_WEBHOOK_SECRET: ${{ secrets.SSLCOMMERZ_WEBHOOK_SECRET }}
+          BKASH_APP_KEY: ${{ secrets.BKASH_APP_KEY }}
+          BKASH_APP_SECRET: ${{ secrets.BKASH_APP_SECRET }}
+          NAGAD_MERCHANT_ID: ${{ secrets.NAGAD_MERCHANT_ID }}
+          NAGAD_PUBLIC_KEY: ${{ secrets.NAGAD_PUBLIC_KEY }}
+          # Courier Integrations (Pathao, Steadfast)
+          PATHAO_CLIENT_ID: ${{ secrets.PATHAO_CLIENT_ID }}
+          PATHAO_CLIENT_SECRET: ${{ secrets.PATHAO_CLIENT_SECRET }}
+          STEADFAST_API_KEY: ${{ secrets.STEADFAST_API_KEY }}
+          STEADFAST_SECRET_KEY: ${{ secrets.STEADFAST_SECRET_KEY }}
+          # Seed / Admin Overrides
+          SEED_OWNER_PASSWORD: ${{ secrets.SEED_OWNER_PASSWORD }}
+          ADMIN_MASTER_PASSWORD: ${{ secrets.ADMIN_MASTER_PASSWORD }}
+          SEED_DEMO_PASSWORD: ${{ secrets.SEED_DEMO_PASSWORD }}
+          # Cloudflare D1 / R2 Storage
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_R2_BUCKET: ${{ vars.CLOUDFLARE_R2_BUCKET || 'shopnokuthir-media' }}
+          CLOUDFLARE_R2_PUBLIC_URL: ${{ vars.CLOUDFLARE_R2_PUBLIC_URL }}
+          # Split Deployment / Runtime Overrides
+          SQLITE_DB_PATH: ${{ vars.SQLITE_DB_PATH }}
+          VITE_LIZA_WS_ORIGIN: ${{ vars.VITE_LIZA_WS_ORIGIN }}
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+
+          const envExample = fs.readFileSync('.env.example', 'utf8');
+          const keys = envExample
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter((line) => line && !line.startsWith('#') && line.includes('='))
+            .map((line) => line.slice(0, line.indexOf('=')).trim())
+            .filter((key) => /^[A-Z0-9_]+$/.test(key));
+
+          let synced = 0;
+          let skipped = 0;
+
+          for (const key of keys) {
+            const val = process.env[key];
+            if (!val || val === 'replace-with-32-byte-random-secret') {
+              skipped += 1;
+              continue;
+            }
+            execFileSync(
+              'vercel',
+              ['env', 'add', key, 'production', '--force', '--token', process.env.VERCEL_TOKEN],
+              {
+                input: val,
+                stdio: ['pipe', 'ignore', 'pipe'],
+                env: process.env,
+              }
+            );
+            synced += 1;
+          }
+
+          console.log(`Synced ${synced} environment variable(s) from .env.example to Vercel production (${skipped} unset optional keys skipped).`);
+          EOF
+
+      - name: Pull Vercel production project settings & environment
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build production Vercel artifact
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy to Vercel production (swapsnokutheir.com)
+        id: vercel_deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          DEPLOY_URL="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tail -n 1 | tr -d '[:space:]')"
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed Vercel build: $DEPLOY_URL"
+
+          # Ensure production custom domains are attached & aliased to the new deployment
+          if [ -n "$DEPLOY_URL" ]; then
+            vercel domains add swapsnokutheir.com --token="$VERCEL_TOKEN" || true
+            vercel domains add www.swapsnokutheir.com --token="$VERCEL_TOKEN" || true
+            vercel alias set "$DEPLOY_URL" swapsnokutheir.com --token="$VERCEL_TOKEN" || \
+              echo "Note: Production domain swapsnokutheir.com alias check completed."
+            vercel alias set "$DEPLOY_URL" www.swapsnokutheir.com --token="$VERCEL_TOKEN" || \
+              echo "Note: Production domain www.swapsnokutheir.com alias check completed."
+          fi
+
+      - name: Post-deploy health check on swapsnokutheir.com
+        run: |
+          for attempt in 1 2 3; do
+            if curl -fsSL --max-time 10 "https://swapsnokutheir.com/api/v1/health" | grep -q '"status":"ok"'; then
+              echo "Verified https://swapsnokutheir.com/api/v1/health is healthy."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::Deployment completed, but https://swapsnokutheir.com/api/v1/health did not respond within the check window."

@@ -1,0 +1,36 @@
+# Cloudflare Workers / Pages / D1 / R2 / Queues / Cron Triggers Blueprint
+# Deploy with: npx wrangler d1 migrations apply shopnokuthir-db && npx wrangler deploy
+
+name = "shopnokuthir-api"
+main = "cloudflare/worker.ts"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_ENV = "production"
+API_VERSION = "v1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "shopnokuthir-db"
+database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "shopnokuthir-media"
+
+[[queues.producers]]
+binding = "COMMERCE_QUEUE"
+queue = "shopnokuthir-jobs"
+
+[[queues.consumers]]
+queue = "shopnokuthir-jobs"
+max_batch_size = 10
+max_retries = 3
+
+[triggers]
+crons = [
+  "*/30 * * * *",
+  "0 2 * * *"
+]

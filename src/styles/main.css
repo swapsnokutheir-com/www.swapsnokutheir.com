@@ -1,0 +1,309 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: 'DM Mono';
+  src: url('/assets/fonts/DMMono-Regular.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-display: 'Cormorant Garamond', 'Hind Siliguri', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* SWAPNO KUTHEIR Cinematic Luxury Palette */
+  --sk-midnight: #0B1422;
+  --sk-charcoal: #17191C;
+  --sk-royal-navy: #172A43;
+  --sk-champagne: #D8C29A;
+  --sk-ivory: #F7F4ED;
+  --sk-bronze: #9B7950;
+
+  --sk-bg: #0B1422;
+  --sk-surface: #17191C;
+  --sk-surface-soft: #172A43;
+  --sk-champagne-soft: rgba(216, 194, 154, 0.16);
+  --sk-text: #F7F4ED;
+  --sk-muted: #C8B69E;
+  --sk-navy: #172A43;
+  --sk-navy-soft: #1F3656;
+  --sk-taupe: #9B7950;
+  --sk-border: rgba(255, 255, 255, 0.12);
+  --sk-border-strong: rgba(216, 194, 154, 0.45);
+  --sk-success: #32856A;
+  --sk-warning: #E5A952;
+  --sk-error: #E0736D;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--sk-bg);
+    color: var(--sk-text);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--sk-bg);
+    color: var(--sk-text);
+    overflow-x: hidden;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Layered Cinematic Midnight Navy (#0B1422) & Royal Navy (#172A43) Canvas */
+.ambient-ivory-luxury,
+.ambient-purple-maroon-glow,
+.ambient-charcoal-glow {
+  background-color: #09111D;
+  background-image:
+    radial-gradient(ellipse 80% 48% at 15% 0%, rgba(216, 194, 154, 0.11), transparent 72%),
+    radial-gradient(ellipse 70% 50% at 86% 24%, rgba(31, 54, 86, 0.42), transparent 68%),
+    radial-gradient(ellipse 68% 46% at 86% 100%, rgba(23, 42, 67, 0.48), transparent 70%);
+}
+
+/* Unified Dark Luxury Shopping Surface */
+.sk-ivory-surface {
+  background-color: rgba(11, 20, 34, 0.88);
+  color: #F7F4ED;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 88% 0%, rgba(216, 194, 154, 0.11), transparent 70%),
+    radial-gradient(ellipse 62% 38% at 12% 100%, rgba(23, 42, 67, 0.48), transparent 70%);
+}
+
+/* High-Resolution Graphics & Sharp Image Rendering Optimization */
+img {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: auto;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Rich Cinematic Navy Surface for LIZA Assistants & Atelier Story */
+.sk-navy-surface {
+  background-color: rgba(23, 42, 67, 0.88);
+  color: #F7F4ED;
+  background-image:
+    radial-gradient(ellipse 75% 48% at 18% 0%, rgba(216, 194, 154, 0.14), transparent 72%),
+    radial-gradient(ellipse 60% 44% at 86% 100%, rgba(11, 20, 34, 0.68), transparent 70%);
+}
+
+/* Single-Elevation Dark Atelier Card with Specular Gold Rim Highlight */
+.sk-layer-card {
+  background-color: rgba(20, 24, 31, 0.92);
+  border: 1px solid rgba(216, 194, 154, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 244, 237, 0.08),
+    0 20px 44px -18px rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+/* CSS-based Responsive Horizontal Order Stepper */
+.sk-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  width: 100%;
+}
+
+.sk-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+  padding: 0 0.25rem;
+}
+
+.sk-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  left: calc(50% + 1.15rem);
+  right: calc(-50% + 1.15rem);
+  height: 2px;
+  background-color: rgba(255, 255, 255, 0.14);
+  transition: background-color 200ms ease;
+}
+
+.sk-step[data-state='completed']:not(:last-child)::after {
+  background-color: #4CC38A;
+}
+
+.sk-step-marker {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background-color: #1A1C22;
+  color: #C8B69E;
+  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+
+.sk-step[data-state='completed'] .sk-step-marker {
+  border-color: #32856A;
+  background-color: #32856A;
+  color: #FFFFFF;
+}
+
+.sk-step[data-state='active'] .sk-step-marker {
+  border-color: #D6C19A;
+  background-color: #D6C19A;
+  color: #0A0B0D;
+  box-shadow: 0 0 0 3px rgba(214, 193, 154, 0.28);
+}
+
+.sk-step-label {
+  margin-top: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #C8B69E;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.sk-step[data-state='completed'] .sk-step-label,
+.sk-step[data-state='active'] .sk-step-label {
+  color: #F5F0E7;
+  font-weight: 600;
+}
+
+.sk-step-sub {
+  margin-top: 0.2rem;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  color: #8E867B;
+}
+
+@media (max-width: 420px) {
+  .sk-step:not(:last-child)::after {
+    top: 0.875rem;
+    left: calc(50% + 1rem);
+    right: calc(-50% + 1rem);
+  }
+
+  .sk-step-marker {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .sk-step-label {
+    font-size: 0.65rem;
+  }
+}
+
+@keyframes sk-listening-ring {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.16);
+    opacity: 0.14;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+@keyframes sk-points-rise {
+  0% {
+    transform: translateY(6px) scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes sk-sheen-slide {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(420%);
+    opacity: 0;
+  }
+}
+
+.sk-listening-pulse {
+  animation: sk-listening-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.sk-listening-pulse-delayed {
+  animation: sk-listening-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.1s infinite;
+}
+
+.sk-points-rise {
+  animation: sk-points-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sk-sheen-slide {
+  animation: sk-sheen-slide 1.15s cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #20201E !important;
+  }
+
+  body.sk-printing-invoice #root > *:not([data-invoice-modal]),
+  body.sk-printing-invoice [data-invoice-hide-print] {
+    display: none !important;
+  }
+
+  body.sk-printing-summary [data-summary-hide-print] {
+    display: none !important;
+  }
+
+  [data-invoice-sheet],
+  [data-order-summary-sheet] {
+    background: #ffffff !important;
+    color: #20201E !important;
+    border-color: #E8E3DA !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+}
