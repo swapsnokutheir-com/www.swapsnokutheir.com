@@ -1,0 +1,150 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test document
+    match /test/connection {
+      allow read: if true;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      // Verified Owner Sumon Hossain and explicit admins
+      return isSignedIn() && request.auth.token.email_verified == true && (
+        request.auth.token.email == 'sumon.hanwha@gmail.com' ||
+        request.auth.token.email == 'swapnokutheir@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Task Validation ---
+    function isValidTask(data) {
+      return data.keys().hasAll(['id', 'title', 'instruction', 'status', 'targetEnv', 'permissionTier', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.title is string && data.title.size() <= 256 &&
+             data.instruction is string && data.instruction.size() <= 5000 &&
+             data.status in ['pending', 'running', 'waiting_approval', 'completed', 'failed', 'cancelled'] &&
+             data.targetEnv in ['cloud', 'local'] &&
+             data.permissionTier in ['read-only', 'modifying', 'high-impact'] &&
+             (data.get('isArchived', false) is bool);
+    }
+
+    // --- Audit Log Validation ---
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'type', 'severity', 'message', 'timestamp']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.severity in ['low', 'medium', 'high', 'critical'] &&
+             data.message is string && data.message.size() <= 2000;
+    }
+
+    // --- Collections ---
+
+    // Tasks Collection
+    match /tasks/{taskId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() && 
+                    isValidId(taskId) && 
+                    isValidTask(incoming()) && 
+                    incoming().userId == request.auth.uid;
+                    
+      allow update: if isSignedIn() && 
+                    (resource.data.userId == request.auth.uid || isAdmin()) && 
+                    isValidTask(incoming()) &&
+                    incoming().id == existing().id &&
+                    incoming().createdAt == existing().createdAt;
+                    
+      allow delete: if isAdmin();
+    }
+
+    // User-specific data
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      
+      match /audit_logs/{logId} {
+        allow read, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidId(logId) && isValidAuditLog(incoming());
+        allow update, delete: if isAdmin();
+      }
+
+      match /profile/{docId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isOwner(userId) || isAdmin();
+      }
+
+      match /documents/{docId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+        match /versions/{verId} {
+          allow read, write: if isOwner(userId) || isAdmin();
+        }
+      }
+
+      match /projects/{projId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+        match /documents/{docId} {
+          allow read, write: if isOwner(userId) || isAdmin();
+          match /versions/{verId} {
+            allow read, write: if isOwner(userId) || isAdmin();
+          }
+        }
+      }
+
+      match /messages/{msgId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      match /integrations/{intId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+      
+      match /security_proposals/{propId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+      
+      match /security_incidents/{incId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+      
+      match /tasks/{taskId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // Admin records
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Verification Codes for Telegram Linking
+    match /verification_codes/{code} {
+      allow read, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+    }
+  }
+}
