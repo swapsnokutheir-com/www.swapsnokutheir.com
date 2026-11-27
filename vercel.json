@@ -1,0 +1,78 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.ts": {
+      "runtime": "@vercel/node@5.3.0",
+      "maxDuration": 60,
+      "includeFiles": "{migrations/**,src/server/**,server.ts,ADMIN_GUIDELINES.md,USER_MANUAL.md}"
+    }
+  },
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.swapsnokutheir.com"
+        }
+      ],
+      "destination": "https://swapsnokutheir.com/:path*",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/ADMIN_GUIDELINES.md",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/USER_MANUAL.md",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!assets/|uploads/|\\.well-known/|downloads/|favicon\\.svg|apple-touch-icon\\.png|pwa-.*\\.png|manifest\\.webmanifest|sw\\.js|workbox-.*\\.js|robots\\.txt|sitemap\\.xml|ADMIN_GUIDELINES\\.md|USER_MANUAL\\.md).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
